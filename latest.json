@@ -1,0 +1,73 @@
+{
+  "commit": "7d8816d636f35eaf903d95f0052de232c8756167",
+  "dependencies": {},
+  "dirty": false,
+  "entries": {
+    "i18n": {
+      "api": {
+        "entry": -1,
+        "functions": 3,
+        "modules": [
+          {
+            "exports": [
+              {
+                "name": "createI18n",
+                "type": "(arg0: Array<string>) => (arg0: number, arg1: string) => string"
+              }
+            ],
+            "id": "i18n.ts"
+          }
+        ],
+        "services": [],
+        "view": -1
+      },
+      "file": "i18n.zx",
+      "interface": "i18n.zx.d.ts",
+      "interface_sha256": "f8b4474334751c7d8950c9c34e71cd5ec1163d76b7d0cbaf8aaf85a96c1e0d0d",
+      "kind": "library",
+      "sha256": "7924861a9b11e6022ffeda533e061611d1e03a8f656280c8f243db821de4e758",
+      "source": "i18n.ts"
+    },
+    "languages": {
+      "api": {
+        "entry": -1,
+        "functions": 1,
+        "modules": [
+          {
+            "exports": [
+              {
+                "name": "languageDirections",
+                "type": "Array<\"ltr\" | \"rtl\">"
+              },
+              {
+                "name": "languageNames",
+                "type": "Array<string>"
+              },
+              {
+                "name": "languageCodes",
+                "type": "Array<string>"
+              }
+            ],
+            "id": "languages.ts"
+          }
+        ],
+        "services": [],
+        "view": -1
+      },
+      "file": "languages.zx",
+      "interface": "languages.zx.d.ts",
+      "interface_sha256": "9c46fd73bef59d5e2789dd42855cb37e9dd4775081b19faf9dbfad565e929368",
+      "kind": "library",
+      "sha256": "2fced25c18f87effe392e521d506838734dfda7ca75d5a70536d164c45188797",
+      "source": "languages.ts"
+    }
+  },
+  "format": 1,
+  "name": "ziran/i18n",
+  "toolchain": {
+    "commit": "729d38c37d32d2508a46aa01551d04629ce0c31f",
+    "compiler_sha256": "9e5a987985393a644c3b7581817c11b4aa3708e283c6c0fe6d95170ae169230a",
+    "repository": "ziran/tao",
+    "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
+  }
+}
