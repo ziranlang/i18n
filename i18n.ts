@@ -1,4 +1,4 @@
-import { native } from "ziran/host";
+import { native } from "ziran";
 
 type Translate = (language: number, key: string) => string;
 const bindCatalog: (read: (language: number) => string | null) => Translate =
