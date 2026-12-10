@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/i18n",
-  "description": "Generic Tao i18n module for portable ZX applications.",
+  "description": "Translate an app's text into other languages.",
   "entries": {
     "i18n": {
       "source": "i18n.ts",
