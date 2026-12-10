@@ -273,8 +273,8 @@ static int registry_index(const char *locale) {
 
 #ifdef __EMSCRIPTEN__
 EM_JS(int, browser_language, (char *out, int size), {
-  var tag =
-      typeof navigator == = "object" && navigator.language ? navigator.language : "";
+  var browser = globalThis.navigator;
+  var tag = browser && browser.language ? browser.language : "";
   if (lengthBytesUTF8(tag) >= size) {
     return 0;
   }
