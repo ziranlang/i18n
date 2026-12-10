@@ -10,3 +10,5 @@ const all = languages();
 export const languageCodes = all.codes;
 export const languageNames = all.names;
 export const languageDirections: ("ltr" | "rtl")[] = all.directions;
+
+export const systemLanguage: () => string = native("i18n.systemLanguage");

@@ -1,7 +1,18 @@
 #include "zx/runtime.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+#if defined(__ANDROID__) && __has_include("../host/android.h")
+#include "../host/android.h"
+#include <android/asset_manager_jni.h>
+#include <android/configuration.h>
+#define I18N_ANDROID 1
+#endif
 
 static ZxValue parse_catalog(ZxRuntime *r, ZxValue catalog) {
   ZxValue translations = zx_table(r, 0, 0);
@@ -190,13 +201,13 @@ static const Language languages[] = {
     {"lus", "Mizo", "ltr"},
 };
 
+enum { LANGUAGES = sizeof languages / sizeof *languages, LOCALE_BYTES = 32 };
+
 static ZxValue list_languages(ZxRuntime *r, ZxValue self, const ZxValue *args,
                               size_t count) {
   (void)self;
   (void)args;
   (void)count;
-
-  enum { LANGUAGES = sizeof languages / sizeof *languages };
 
   ZxValue codes[LANGUAGES], names[LANGUAGES], directions[LANGUAGES];
   for (size_t i = 0; i < LANGUAGES; i++) {
@@ -210,8 +221,145 @@ static ZxValue list_languages(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return zx_object(r, keys, fields, 3);
 }
 
+static int known_code(const char *code, size_t length) {
+  for (size_t i = 0; i < LANGUAGES; i++) {
+    if (strlen(languages[i].code) == length &&
+        !memcmp(languages[i].code, code, length)) {
+      return (int)i;
+    }
+  }
+  return -1;
+}
+
+static int registry_index(const char *locale) {
+  char tag[LOCALE_BYTES];
+  size_t length = 0, language = 0;
+  for (const char *at = locale; *at && *at != '.' && *at != '@'; at++) {
+    char c = *at == '_' ? '-' : *at;
+    if (length + 1 >= sizeof tag) {
+      return -1;
+    }
+    if (c == '-') {
+      if (!language) {
+        language = length;
+      }
+    } else if (c >= 'A' && c <= 'Z') {
+      c = (char)(c - 'A' + 'a');
+    } else if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) {
+      return -1;
+    }
+    tag[length++] = c;
+  }
+  if (!language) {
+    language = length;
+  }
+  if (!language || (length == 1 && tag[0] == 'c') ||
+      (length == 5 && !memcmp(tag, "posix", 5))) {
+    return -1;
+  }
+  size_t region = language + 1;
+  size_t end = region;
+  while (end < length && tag[end] != '-') {
+    end++;
+  }
+  for (size_t i = region; end - region == 2 && i < end; i++) {
+    if (tag[i] >= 'a' && tag[i] <= 'z') {
+      tag[i] = (char)(tag[i] - 'a' + 'A');
+    }
+  }
+  int index = known_code(tag, length);
+  return index >= 0 ? index : known_code(tag, language);
+}
+
+#ifdef __EMSCRIPTEN__
+EM_JS(int, browser_language, (char *out, int size), {
+  var tag =
+      typeof navigator == = "object" && navigator.language ? navigator.language : "";
+  if (lengthBytesUTF8(tag) >= size) {
+    return 0;
+  }
+  stringToUTF8(tag, out, size);
+  return 1;
+});
+#endif
+
+#ifdef I18N_ANDROID
+static char android_locale[LOCALE_BYTES];
+
+static void read_android_locale(ZxAndroidContext *context) {
+  JNIEnv *env = context ? context->env : NULL;
+  if (!env || !context->application) {
+    return;
+  }
+  jclass type = (*env)->GetObjectClass(env, context->application);
+  jmethodID method = (*env)->GetMethodID(env, type, "getAssets",
+                                         "()Landroid/content/res/AssetManager;");
+  jobject assets =
+      method ? (*env)->CallObjectMethod(env, context->application, method) : NULL;
+  if ((*env)->ExceptionCheck(env)) {
+    (*env)->ExceptionClear(env);
+    assets = NULL;
+  }
+  AAssetManager *manager = assets ? AAssetManager_fromJava(env, assets) : NULL;
+  AConfiguration *configuration = manager ? AConfiguration_new() : NULL;
+  if (configuration) {
+    char language[2], country[2];
+    AConfiguration_fromAssetManager(configuration, manager);
+    AConfiguration_getLanguage(configuration, language);
+    AConfiguration_getCountry(configuration, country);
+    if (language[0] && language[1]) {
+      android_locale[0] = language[0];
+      android_locale[1] = language[1];
+      size_t at = 2;
+      if (country[0] && country[1]) {
+        android_locale[at++] = '-';
+        android_locale[at++] = country[0];
+        android_locale[at++] = country[1];
+      }
+      android_locale[at] = 0;
+    }
+    AConfiguration_delete(configuration);
+  }
+  if (assets) {
+    (*env)->DeleteLocalRef(env, assets);
+  }
+  (*env)->DeleteLocalRef(env, type);
+}
+#endif
+
+static ZxValue system_language(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                               size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  int index = -1;
+#if defined(I18N_ANDROID)
+  index = registry_index(android_locale);
+#elif defined(__EMSCRIPTEN__)
+  char tag[LOCALE_BYTES];
+  if (browser_language(tag, sizeof tag)) {
+    index = registry_index(tag);
+  }
+#else
+  static const char *names[] = {"LC_ALL", "LC_MESSAGES", "LANG"};
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    const char *value = getenv(names[i]);
+    if (value && *value) {
+      index = registry_index(value);
+      break;
+    }
+  }
+#endif
+  return zx_utf8(r, index >= 0 ? languages[index].code : "");
+}
+
 void zx_i18n_register(ZxRuntime *r, void *host) {
+#ifdef I18N_ANDROID
+  read_android_locale(host);
+#else
   (void)host;
+#endif
   zx_register_native(r, "i18n.create", create);
   zx_register_native(r, "i18n.languages", list_languages);
+  zx_register_native(r, "i18n.systemLanguage", system_language);
 }

@@ -21,7 +21,11 @@ export const t = createI18n([en, de]);
 The app controls its catalogs and can choose its own locale names, codes and order.
 The `languages.ts` registry shares canonical BCP 47 tags, native names and
 script directions between Entity and Habits. Its first ten indices retain their
-original meaning; additions append without renumbering saved preferences. The
+original meaning; additions append without renumbering saved preferences. `systemLanguage()` returns the registry code of the
+device's language, or `""` when it is unset or not in the registry: Linux reads
+`LC_ALL`, then `LC_MESSAGES`, then `LANG`; Android reads the activity's
+configuration; the web reads `navigator.language`. A region such as `fr_CA`
+selects `fr-CA` when the registry has it and the bare language otherwise. The
 lookup module itself imports no registry or application text. Text imports are embedded in the compiled image,
 native executable or web build, so deployment needs no loose catalog files.
 The checked compiler uses ordinary imports for wiring instead of the scene
