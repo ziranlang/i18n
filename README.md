@@ -19,10 +19,10 @@ export const t = createI18n([en, de]);
 ```
 
 The app controls its catalogs and can choose its own locale names, codes and order.
-The optional `languages.ts` registry shares canonical BCP 47 tags, native names and
+The `languages.ts` registry shares canonical BCP 47 tags, native names and
 script directions between Entity and Habits. Its first ten indices retain their
 original meaning; additions append without renumbering saved preferences. The
-lookup module itself imports no registry or application text. Text imports are embedded in the ZX image,
+lookup module itself imports no registry or application text. Text imports are embedded in the compiled image,
 native executable or web build, so deployment needs no loose catalog files.
 The checked compiler uses ordinary imports for wiring instead of the scene
 compiler's `@catalog` injection. No translation-specific compiler case is needed.
