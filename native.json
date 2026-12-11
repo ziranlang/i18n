@@ -1,4 +1,0 @@
-{
-  "register": "zx_i18n_register",
-  "sources": ["native.c"]
-}

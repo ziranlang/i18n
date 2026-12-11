@@ -11,8 +11,5 @@
       "source": "languages.ts",
       "kind": "library"
     }
-  },
-  "hosts": {
-    "native": "native.json"
   }
 }
