@@ -362,4 +362,8 @@ void zx_i18n_register(ZxRuntime *r, void *host) {
   zx_register_native(r, "i18n.create", create);
   zx_register_native(r, "i18n.languages", list_languages);
   zx_register_native(r, "i18n.systemLanguage", system_language);
+  /* What the i18n grant gives an embedded guest: building a translator from
+     its own catalog reader. No host files or accounts. */
+  static const ZxGuestBinding guest_i18n[] = {{"i18n.create", create}, {NULL, NULL}};
+  zx_register_guest_grant(r, "i18n", guest_i18n);
 }
