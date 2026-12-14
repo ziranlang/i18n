@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "ziran/i18n",
+  "license": "BSD-3-Clause",
   "description": "Translate an app's text into other languages.",
   "entries": {
     "i18n": {
@@ -11,5 +12,6 @@
       "source": "languages.ts",
       "kind": "library"
     }
-  }
+  },
+  "assets": ["LICENSE"]
 }
