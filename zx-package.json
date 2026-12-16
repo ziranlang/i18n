@@ -3,6 +3,9 @@
   "name": "ziran/i18n",
   "license": "BSD-3-Clause",
   "description": "Translate an app's text into other languages.",
+  "dependencies": {
+    "ziran/text": "ad2bdac38d257953978297380171943163a2c418"
+  },
   "entries": {
     "i18n": {
       "source": "i18n.ts",

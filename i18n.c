@@ -1,3 +1,4 @@
+#include "../text/diagnostic.h"
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -121,31 +122,6 @@ static const Language languages[] = {
 
 enum { LANGUAGES = sizeof languages / sizeof *languages, LOCALE_BYTES = 32 };
 
-/* Report values the way the native diagnostics named them. */
-static const char *type_name(zx_value value) {
-  if (zxv_is_number(value)) {
-    return "number";
-  }
-  if (zxv_is_string(value)) {
-    return "string";
-  }
-  if (zxv_is_array(value)) {
-    return "table";
-  }
-  if (zxv_equal(value, zxv_null()) ||
-      zxv_equal(zxv_typeof(value), zxv_string("undefined"))) {
-    return "nil";
-  }
-  zx_value type = zxv_typeof(value);
-  if (zxv_equal(type, zxv_string("boolean"))) {
-    return "boolean";
-  }
-  if (zxv_equal(type, zxv_string("function"))) {
-    return "function";
-  }
-  return "table";
-}
-
 static zx_value parse_catalog(zx_value catalog) {
   zx_value translations = zxv_object();
   size_t length = (size_t)zxv_length(catalog);
@@ -171,9 +147,9 @@ static zx_value parse_catalog(zx_value catalog) {
       zx_value key = zxv_method2(catalog, "slice", zxv_number((double)start),
                                  zxv_number((double)separator));
       if (zxv_equal(zxv_get(translations, key), zxv_undefined())) {
-        zx_value value = zxv_method2(catalog, "slice",
-                                     zxv_number((double)(separator + 1)),
-                                     zxv_number((double)content_end));
+        zx_value value =
+            zxv_method2(catalog, "slice", zxv_number((double)(separator + 1)),
+                        zxv_number((double)content_end));
         zxv_set(translations, key, value);
       }
     }
@@ -184,16 +160,14 @@ static zx_value parse_catalog(zx_value catalog) {
 
 static zx_value translate(zx_value context, zx_value arguments) {
   size_t count = (size_t)zxv_length(arguments);
-  zx_value language =
-      count ? zxv_get(arguments, zxv_number(0)) : zxv_undefined();
+  zx_value language = count ? zxv_get(arguments, zxv_number(0)) : zxv_undefined();
   if (!zxv_is_number(language)) {
     zxv_throw(zxv_concat(
         zxv_string("bad argument #1 to 'i18n.translate' (number expected, got "),
-        zxv_concat(zxv_string(type_name(language)), zxv_string(")"))));
+        zxv_concat(zxv_string(zx_text_type_name(language)), zxv_string(")"))));
   }
   double number = zxv_as_number(language);
-  zx_value key =
-      count > 1 ? zxv_get(arguments, zxv_number(1)) : zxv_undefined();
+  zx_value key = count > 1 ? zxv_get(arguments, zxv_number(1)) : zxv_undefined();
   if (number - number != 0 || number < 0 || floor(number) != number) {
     return key;
   }
@@ -237,8 +211,7 @@ zx_value zx_i18n_languages(void) {
   for (size_t i = 0; i < LANGUAGES; i++) {
     zxv_set(codes, zxv_number((double)i), zxv_string(languages[i].code));
     zxv_set(names, zxv_number((double)i), zxv_string(languages[i].name));
-    zxv_set(directions, zxv_number((double)i),
-            zxv_string(languages[i].direction));
+    zxv_set(directions, zxv_number((double)i), zxv_string(languages[i].direction));
   }
   zx_value result = zxv_object();
   zxv_set(result, zxv_string("codes"), codes);
