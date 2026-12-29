@@ -4,7 +4,7 @@
   "license": "BSD-3-Clause",
   "description": "Translate an app's text into other languages.",
   "dependencies": {
-    "ziran/text": "dad41c62874d66d1765b57effc0e3406b60dadeb"
+    "ziran/text": "e5c77a173a5a6c02bd9ef217f4b972cad3242f13"
   },
   "entries": {
     "i18n": {
