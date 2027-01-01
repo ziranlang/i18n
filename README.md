@@ -18,6 +18,12 @@ export const t = createI18n([en, de]);
 // t(0, "welcome") → "Welcome"
 ```
 
+For many offline languages, import each catalog with `.txt?resource` and use
+`createResourceI18n` from `ziran/i18n/resources`. The image holds the UTF-8 bytes.
+Only the selected catalog is decoded and indexed. Selecting another replaces the
+index. A catalog can also be an immutable array of resources to concatenate in
+order. End each part with a newline. The first definition of a key wins.
+
 The app controls its catalogs and can choose its own locale names, codes and order.
 The `languages.ts` registry shares canonical BCP 47 tags, native names and
 script directions between Entity and Habits. Its first ten indices retain their

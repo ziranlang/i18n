@@ -158,6 +158,30 @@ static zx_value parse_catalog(zx_value catalog) {
   return translations;
 }
 
+/* Imported resources are immutable. A language change replaces the previous
+ * index; shared language entries can reuse it without retaining source text. */
+static zx_value resource_index(zx_value context, zx_value catalog) {
+  if (zxv_equal(zxv_get(context, zxv_string("active")), catalog)) {
+    return zxv_get(context, zxv_string("index"));
+  }
+  zx_value decode = zxv_get(context, zxv_string("decode"));
+  zx_value text;
+  if (zxv_is_array(catalog)) {
+    text = zxv_string("");
+    size_t length = (size_t)zxv_length(catalog);
+    for (size_t i = 0; i < length; i++) {
+      zx_value part = zxv_get(catalog, zxv_number((double)i));
+      text = zxv_concat(text, zxv_call1(decode, part));
+    }
+  } else {
+    text = zxv_call1(decode, catalog);
+  }
+  zx_value index = parse_catalog(text);
+  zxv_set(context, zxv_string("active"), catalog);
+  zxv_set(context, zxv_string("index"), index);
+  return index;
+}
+
 static zx_value translate(zx_value context, zx_value arguments) {
   size_t count = (size_t)zxv_length(arguments);
   zx_value language = count ? zxv_get(arguments, zxv_number(0)) : zxv_undefined();
@@ -170,6 +194,15 @@ static zx_value translate(zx_value context, zx_value arguments) {
   zx_value key = count > 1 ? zxv_get(arguments, zxv_number(1)) : zxv_undefined();
   if (number - number != 0 || number < 0 || floor(number) != number) {
     return key;
+  }
+  zx_value resources = zxv_get(context, zxv_string("resources"));
+  if (zxv_is_array(resources)) {
+    if (number >= zxv_length(resources)) {
+      return key;
+    }
+    zx_value entry = zxv_get(resources, language);
+    zx_value value = zxv_get(resource_index(context, entry), key);
+    return zxv_equal(value, zxv_undefined()) ? key : value;
   }
   zx_value catalog =
       zxv_call1(zxv_get(context, zxv_string("read")), zxv_number(number));
@@ -191,6 +224,13 @@ static zx_value translate(zx_value context, zx_value arguments) {
   }
   zx_value value = zxv_get(index, key);
   return zxv_equal(value, zxv_undefined()) ? key : value;
+}
+
+zx_value zx_i18n_resources(zx_value catalogs, zx_value decode) {
+  zx_value context = zxv_object();
+  zxv_set(context, zxv_string("resources"), catalogs);
+  zxv_set(context, zxv_string("decode"), decode);
+  return zxv_bind(translate, context);
 }
 
 zx_value zx_i18n_create(zx_value read) {

@@ -1,0 +1,2 @@
+key|Hola
+other|Otro
